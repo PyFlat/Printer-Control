@@ -44,7 +44,7 @@
     "generatedAssets": true
   },
   "compatibility": {
-    "macroDeck": ">=3.0.0-beta.15"
+    "macroDeck": ">=3.0.0"
   },
   "repository": "https://github.com/PyFlat/Printer-Control"
 }

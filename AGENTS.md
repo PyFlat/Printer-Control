@@ -225,6 +225,10 @@ file the plugin stores.
   own plugin (guideline 5).
 - `ai.generatedAssets` is `true` because `Assets/icon.svg` was drawn with AI (guideline 9). Set it back to
   `false` only together with replacing the icon by one that was not.
+- The SDK is at least the policy's `minimumSdkVersion` and the CLI at least its `minimumCliVersion`. Bump
+  `MacroDeckSdkVersion` in `Directory.Packages.props`, `manifest.json` `compatibility.macroDeck` and the
+  `cli-version` pin in `.github/workflows/release.yml` together; never drop that pin, it would float to
+  the newest prerelease.
 
 ## Workflow
 

@@ -1,5 +1,12 @@
 # Printer Control for Macro Deck
 
+<a href="https://macro-deck.app/store/com.pyflat.printer-control">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://assets.macro-deck.app/branding/Open%20in%20the%20Macro%20Deck%20Store%20Badge%20Dark.png">
+    <img alt="Open in the Macro Deck Store" src="https://assets.macro-deck.app/branding/Open%20in%20the%20Macro%20Deck%20Store%20Badge%20Light.png" height="56">
+  </picture>
+</a>
+
 Watch and control your 3D printers from Macro Deck: print progress, time left and temperatures on your
 deck, buttons to pause, resume, cancel, preheat, move the print head, switch the light or send G-code, and
 automations that react when a print starts, finishes or fails. The printer's **webcam** comes to your deck
