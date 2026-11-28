@@ -8,7 +8,7 @@ namespace PrinterControl.Tests;
 [TestFixture]
 public sealed class PushMessagesTests
 {
-	private static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement.Clone();
+	private static JsonElement Parse(string json) => JsonElement.Parse(json);
 
 	[Test]
 	public void A_printing_frame_fills_the_snapshot()
@@ -99,7 +99,7 @@ public sealed class PushMessagesTests
 [TestFixture]
 public sealed class SettingsParsingTests
 {
-	private static OctoPrintSettings Parse(string json) => OctoPrintApi.ParseSettings(JsonDocument.Parse(json).RootElement);
+	private static OctoPrintSettings Parse(string json) => OctoPrintApi.ParseSettings(JsonElement.Parse(json));
 
 	[Test]
 	public void Legacy_webcam_settings_and_profiles_are_read()
@@ -147,11 +147,11 @@ public sealed class SettingsParsingTests
 	public void Files_are_flattened_to_printable_ones()
 	{
 		var files = new List<PrintFile>();
-		OctoPrintApi.CollectFiles(JsonDocument.Parse("""
+		OctoPrintApi.CollectFiles(JsonElement.Parse("""
 			[{"type": "machinecode", "path": "a.gcode", "origin": "local", "date": 1},
 			 {"type": "folder", "path": "f", "children": [{"type": "machinecode", "path": "f/b.gcode", "origin": "sdcard"}]},
 			 {"type": "model", "path": "c.stl"}]
-			""").RootElement, files);
+			"""), files);
 
 		Assert.That(files.Select(f => (f.Id, f.Display)), Is.EqualTo(new[] { ("local:a.gcode", "a.gcode"), ("sdcard:f/b.gcode", "f/b.gcode (SD)") }));
 	}

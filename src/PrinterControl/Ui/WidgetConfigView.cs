@@ -20,7 +20,7 @@ internal static class WidgetConfigView
 		var flows = new UiState<JsonElement>(
 			data is { ValueKind: JsonValueKind.Object } obj && obj.TryGetProperty("flows", out var stored)
 				? stored.Clone()
-				: JsonDocument.Parse("[]").RootElement.Clone());
+				: JsonElement.Parse("[]"));
 
 		var printerOptions = new List<UiOption> { UiOption.Of(WidgetOptions.FirstPrinter) with { Label = Strings.Widgets.Config.FirstPrinter() } };
 		printerOptions.AddRange(printers.Select(p => UiOption.Of(p.Key) with { Label = p.DisplayName }));

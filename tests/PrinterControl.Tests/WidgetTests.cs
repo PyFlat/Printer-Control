@@ -55,7 +55,7 @@ public sealed class WidgetTests
 	public void The_configuration_view_builds(string widgetId)
 	{
 		var printers = new[] { new PrinterConfig(Guid.NewGuid(), "octoprint", "Prusa", new Uri("http://octopi.local/"), "key", null) };
-		var data = JsonDocument.Parse("""{"printer": "", "flows": [{"trigger": "press"}]}""").RootElement;
+		var data = JsonElement.Parse("""{"printer": "", "flows": [{"trigger": "press"}]}""");
 
 		var view = new UiView(Surface(UiSurfaceKinds.Config), WidgetConfigView.Build(widgetId, WidgetOptions.Parse(data), data, printers));
 
@@ -80,7 +80,7 @@ public sealed class WidgetTests
 	[Test]
 	public void Stored_data_is_read_with_defaults_for_what_is_missing()
 	{
-		var options = WidgetOptions.Parse(JsonDocument.Parse("""{"printer": "abc", "showEta": false, "fit": "cover"}""").RootElement);
+		var options = WidgetOptions.Parse(JsonElement.Parse("""{"printer": "abc", "showEta": false, "fit": "cover"}"""));
 
 		Assert.That(options, Is.EqualTo(WidgetOptions.Default with { Printer = "abc", ShowEta = false, Fit = WidgetOptions.FitCover }));
 	}
