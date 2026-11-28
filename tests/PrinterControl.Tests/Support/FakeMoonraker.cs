@@ -46,6 +46,9 @@ internal sealed class FakeMoonraker : IFakePrinterServer
 
 	public int WebcamRotation { get; set; } = 90;
 
+	// Moonraker's database by namespace and top-level key, as the web interfaces store into it.
+	public Dictionary<(string Namespace, string Key), object> Database { get; } = new();
+
 	public static async Task<FakeMoonraker> StartAsync()
 	{
 		FakeMoonraker? fake = null;
@@ -236,6 +239,7 @@ internal sealed class FakeMoonraker : IFakePrinterServer
 			"server.files.list" => new[] { new { path = "benchy.gcode", modified = 1700000000.5, size = 1024, permissions = "rw" } },
 			"machine.device_power.devices" => new { devices = PowerDevices.Select(d => new { device = d.Key, status = d.Value, locked_while_printing = false, type = "gpio" }).ToArray() },
 			"machine.device_power.post_device" => SetPower(parameters),
+			"server.database.get_item" => DatabaseItem(parameters),
 			"printer.print.start" or "printer.print.pause" or "printer.print.resume" or "printer.print.cancel"
 				or "printer.gcode.script" or "printer.firmware_restart" or "printer.restart"
 				or "machine.reboot" or "machine.shutdown" or "machine.services.restart" => "ok",
@@ -272,6 +276,13 @@ internal sealed class FakeMoonraker : IFakePrinterServer
 				},
 			};
 		}
+	}
+
+	private object? DatabaseItem(JsonElement parameters)
+	{
+		var space = parameters.GetProperty("namespace").GetString()!;
+		var key = parameters.GetProperty("key").GetString()!;
+		return Database.TryGetValue((space, key), out var value) ? new { @namespace = space, key, value } : null;
 	}
 
 	private Dictionary<string, string> SetPower(JsonElement parameters)
