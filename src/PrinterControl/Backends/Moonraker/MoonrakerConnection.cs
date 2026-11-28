@@ -282,7 +282,7 @@ internal sealed class MoonrakerConnection(PrinterConfig config, ILogger logger)
 		PublishSettings(new PrinterSettings(
 			hostname,
 			await ReadWebcamAsync(rpc, cancellationToken),
-			[],
+			await MoonrakerPresets.ReadAsync(rpc, cancellationToken),
 			await ReadOutputsQuietlyAsync(rpc, cancellationToken)));
 	}
 

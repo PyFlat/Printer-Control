@@ -190,6 +190,62 @@ public sealed class MoonrakerTests
 	}
 
 	[Test]
+	public async Task Temperature_presets_come_from_mainsail_and_fluidd()
+	{
+		_server.Database[("mainsail", "presets")] = new
+		{
+			presets = new Dictionary<string, object>
+			{
+				["b2"] = new { id = "b2", name = "PLA", gcode = "", values = new Dictionary<string, object>
+				{
+					["extruder"] = new { @bool = true, type = "heater", value = 210 },
+					["heater_bed"] = new { @bool = true, type = "heater", value = 60 },
+				} },
+				["a1"] = new { id = "a1", name = "ABS", gcode = "", values = new Dictionary<string, object>
+				{
+					["extruder"] = new { @bool = true, type = "heater", value = 245 },
+					["heater_bed"] = new { @bool = false, type = "heater", value = 100 },
+					["heater_generic chamber"] = new { @bool = true, type = "heater", value = 45 },
+				} },
+			},
+			cooldownGcode = "TURN_OFF_HEATERS",
+		};
+		_server.Database[("fluidd", "uiSettings")] = new
+		{
+			dashboard = new
+			{
+				tempPresets = new object[]
+				{
+					new { id = 1, name = "pla", values = new Dictionary<string, object> { ["extruder"] = new { value = 200, type = "heater", active = true } } },
+					new { id = 2, name = "PETG", values = new Dictionary<string, object>
+					{
+						["extruder"] = new { value = 240, type = "heater", active = true },
+						["heater_bed"] = new { value = -1, type = "heater", active = true },
+						["chamber"] = new { value = 50, type = "fan", active = true },
+					} },
+					new { id = 3, name = "Only G-code", values = new Dictionary<string, object>(), gcode = "M117 hi" },
+				},
+			},
+		};
+
+		var printer = await OnlineAsync();
+
+		Assert.That(printer.Settings.TemperatureProfiles, Is.EqualTo((TemperatureProfile[])[
+			new("ABS", 245, null, 45),
+			new("PLA", 210, 60, null),
+			new("PETG", 240, null, null),
+		]));
+	}
+
+	[Test]
+	public async Task A_printer_without_web_interface_presets_has_none()
+	{
+		var printer = await OnlineAsync();
+
+		Assert.That(printer.Settings.TemperatureProfiles, Is.Empty);
+	}
+
+	[Test]
 	public async Task A_chamber_without_a_heater_cannot_be_set()
 	{
 		var printer = await OnlineAsync();

@@ -112,6 +112,8 @@ Klipper printers by a closed tester group.
 - Heaters: `extruder`, `extruder1`, `heater_bed`, and a chamber as `heater_generic chamber` (settable) or
   `temperature_sensor chamber` (read only) (`MoonrakerHeaters`).
 - Power devices have no documented change notification, so they are read every 2 s while there are any.
+- Klipper has no temperature presets. They are Mainsail's (`mainsail` / `presets`) and Fluidd's (`fluidd` /
+  `uiSettings.dashboard.tempPresets`) from Moonraker's database, read with the settings (`MoonrakerPresets`).
 
 **Actions.**
 

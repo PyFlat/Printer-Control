@@ -17,7 +17,7 @@ Printer Control talks to the software that runs your printer. Supported today:
 | Printer software | Notes |
 | --- | --- |
 | [OctoPrint](https://octoprint.org) | Everything below. Lights need the GPIO Control plugin. |
-| [Moonraker](https://moonraker.readthedocs.io) (Klipper with Mainsail or Fluidd) | Everything below except connecting and disconnecting the printer, which Klipper does not do. Temperature presets are not read. Lights are Moonraker's power devices. *Start* and *Restart* print the last loaded file again, and *Print a file* can only start a print, not just load the file. |
+| [Moonraker](https://moonraker.readthedocs.io) (Klipper with Mainsail or Fluidd) | Everything below except connecting and disconnecting the printer, which Klipper does not do. Temperature presets are the ones saved in Mainsail or Fluidd. Lights are Moonraker's power devices. *Start* and *Restart* print the last loaded file again, and *Print a file* can only start a print, not just load the file. |
 
 The plugin is built so more printer software can be added; see
 [Adding printer software](#adding-printer-software). This is an unofficial community plugin, not made or
@@ -64,7 +64,7 @@ Every action starts with the printer to use; with only one printer set up, leave
 | Control print job | Pause or resume, pause, resume, cancel, start the selected file, restart. Waits until the printer confirms. |
 | Print a file | Picks a file stored on the printer's server (or on the SD card) and starts it. |
 | Set temperature | Sets the hotend, bed or chamber target. 0 turns it off. |
-| Preheat | Uses one of the printer's temperature presets (PLA, PETG, ...) or cools everything down. |
+| Preheat | Uses one of the printer's temperature presets (PLA, PETG, ...) or cools everything down. The presets are the ones set up in OctoPrint (Settings, Printer, Temperatures) or in Mainsail or Fluidd. A change in OctoPrint shows up right away, one in Mainsail or Fluidd when the plugin connects again. Only the hotend, bed and chamber targets are used, not a preset's own G-code. |
 | Home axes | Homes X, Y and/or Z. |
 | Move print head | Moves one axis by a distance. |
 | Extrude or retract | Moves filament. |
@@ -142,8 +142,9 @@ without credentials. For OctoPrint:
 For Moonraker:
 
 - `/server/info` and `/printer/info` while you add the printer,
-- Moonraker's websocket (`/websocket`) for everything else: live state, files, webcams, your commands, and
-  its power devices every 2 seconds while it has any.
+- Moonraker's websocket (`/websocket`) for everything else: live state, files, webcams, the temperature
+  presets Mainsail and Fluidd keep in Moonraker's database, your commands, and its power devices every 2
+  seconds while it has any.
 
 The webcam is loaded by Macro Deck itself from the webcam address and relayed to your deck devices; it
 does not pass through the plugin. The API key is stored in Macro Deck's encrypted secret store. The plugin
