@@ -46,6 +46,9 @@ internal sealed class FakeMoonraker : IFakePrinterServer
 
 	public int WebcamRotation { get; set; } = 90;
 
+	// A read-only "temperature_sensor chamber", as on enclosed printers without a chamber heater.
+	public bool ChamberSensor { get; set; }
+
 	// Moonraker's database by namespace and top-level key, as the web interfaces store into it.
 	public Dictionary<(string Namespace, string Key), object> Database { get; } = new();
 
@@ -205,6 +208,10 @@ internal sealed class FakeMoonraker : IFakePrinterServer
 
 				using var request = JsonDocument.Parse(buffer.AsMemory(0, received.Count));
 				await outgoing.Writer.WriteAsync(Answer(request.RootElement));
+				if (HeaterTargetUpdate(request.RootElement) is { } update)
+				{
+					await outgoing.Writer.WriteAsync(update);
+				}
 			}
 
 			outgoing.Writer.TryComplete();
@@ -227,7 +234,7 @@ internal sealed class FakeMoonraker : IFakePrinterServer
 			"server.connection.identify" => new { connection_id = 1 },
 			"server.info" => ServerInfo(),
 			"printer.info" => new { state = "ready", state_message = "Printer is ready", hostname = "voron" },
-			"printer.objects.list" => new { objects = new[] { "webhooks", "print_stats", "virtual_sdcard", "gcode_move", "extruder", "heater_bed", "fan" } },
+			"printer.objects.list" => new { objects = Objects() },
 			"printer.objects.subscribe" => Subscription(),
 			"server.webcams.list" => new
 			{
@@ -259,23 +266,45 @@ internal sealed class FakeMoonraker : IFakePrinterServer
 		return answer.ToJsonString();
 	}
 
+	private string[] Objects() => ChamberSensor
+		? ["webhooks", "print_stats", "virtual_sdcard", "gcode_move", "extruder", "heater_bed", "fan", "temperature_sensor chamber"]
+		: ["webhooks", "print_stats", "virtual_sdcard", "gcode_move", "extruder", "heater_bed", "fan"];
+
 	private object Subscription()
 	{
 		lock (_gate)
 		{
-			return new
+			var status = new Dictionary<string, object>
 			{
-				eventtime = 1234.5,
-				status = new
-				{
-					print_stats = new { state = _printState, filename = _printState == "standby" ? "" : "benchy.gcode", print_duration = 120.0, message = "" },
-					virtual_sdcard = new { progress = 0.5 },
-					gcode_move = new { gcode_position = new[] { 10.0, 20.0, 0.2, 0.0 } },
-					extruder = new { temperature = 215.0, target = 215.0 },
-					heater_bed = new { temperature = 60.0, target = 60.0 },
-				},
+				["print_stats"] = new { state = _printState, filename = _printState == "standby" ? "" : "benchy.gcode", print_duration = 120.0, message = "" },
+				["virtual_sdcard"] = new { progress = 0.5 },
+				["gcode_move"] = new { gcode_position = new[] { 10.0, 20.0, 0.2, 0.0 } },
+				["extruder"] = new { temperature = 215.0, target = 215.0 },
+				["heater_bed"] = new { temperature = 60.0, target = 60.0 },
 			};
+			if (ChamberSensor)
+			{
+				status["temperature_sensor chamber"] = new { temperature = 30.0 };
+			}
+
+			return new { eventtime = 1234.5, status };
 		}
+	}
+
+	// Klipper reports a new heater target through the subscription once it took it.
+	private static string? HeaterTargetUpdate(JsonElement request)
+	{
+		if (request.GetProperty("method").GetString() != "printer.gcode.script"
+			|| request.GetProperty("params").GetProperty("script").GetString() is not { } script
+			|| !script.StartsWith("SET_HEATER_TEMPERATURE ", StringComparison.Ordinal))
+		{
+			return null;
+		}
+
+		var arguments = script.Split(' ').Skip(1).Select(a => a.Split('=')).ToDictionary(a => a[0], a => a[1]);
+		var heater = arguments["HEATER"] == "chamber" ? "heater_generic chamber" : arguments["HEATER"];
+		var status = new Dictionary<string, object> { [heater] = new { target = double.Parse(arguments["TARGET"], System.Globalization.CultureInfo.InvariantCulture) } };
+		return JsonSerializer.Serialize(new { jsonrpc = "2.0", method = "notify_status_update", @params = new object[] { status, 1234.5 } });
 	}
 
 	private object? DatabaseItem(JsonElement parameters)

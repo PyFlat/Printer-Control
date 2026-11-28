@@ -19,7 +19,7 @@ public sealed class SecurityTests
 		await using var server = await FakeOctoPrint.StartAsync();
 		var api = new OctoPrintApi(new TestHttpClientFactory().CreateClient("test"), server.BaseUri, FakeOctoPrint.ApiKey);
 
-		var failure = Assert.ThrowsAsync<PrinterException>(() => api.SelectFileAsync("local", path, print: true, CancellationToken.None));
+		var failure = await Assert.ThrowsAsync<PrinterException>(() => api.SelectFileAsync("local", path, print: true, CancellationToken.None));
 
 		using (Assert.EnterMultipleScope())
 		{

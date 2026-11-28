@@ -1,6 +1,8 @@
 using MacroDeck.Localization;
 using MacroDeck.Sdk.ConfigFlow;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
+using PrinterControl.Actions;
 using PrinterControl.Backends;
 using PrinterControl.Backends.Moonraker;
 using PrinterControl.Backends.OctoPrint;
@@ -250,7 +252,7 @@ public sealed class MoonrakerTests
 	{
 		var printer = await OnlineAsync();
 
-		var failure = Assert.ThrowsAsync<PrinterException>(() => printer.SetTemperatureAsync(HeaterIds.Chamber, 40, CancellationToken.None));
+		var failure = await Assert.ThrowsAsync<PrinterException>(() => printer.SetTemperatureAsync(HeaterIds.Chamber, 40, CancellationToken.None));
 
 		Assert.That(failure?.Failure, Is.EqualTo(PrinterFailure.NotSupported));
 	}
@@ -281,5 +283,36 @@ public sealed class MoonrakerTests
 		await _server.RaiseAsync(PrinterEventKind.PrintStarted);
 
 		Assert.That((await received.Task.WaitAsync(Patience)).Kind, Is.EqualTo(PrinterEventKind.PrintResumed));
+	}
+
+	[Test]
+	public async Task Cooling_down_leaves_a_read_only_chamber_alone()
+	{
+		_server.ApiKey = null;
+		_server.ChamberSensor = true;
+		await using var harness = EndToEndTests.CreateHarness();
+		var entry = harness.Context.Config.AddEntry("Voron");
+		harness.Context.Config.SeedString(entry, ConfigKeys.Backend, MoonrakerBackend.BackendId);
+		harness.Context.Config.SeedString(entry, ConfigKeys.Url, _server.BaseUri.ToString());
+		await harness.InitializeIntegrationsAsync();
+		var printer = harness.Services.GetRequiredService<PrinterRegistry>().Printers.Single();
+		var deadline = DateTime.UtcNow + Patience;
+		while (printer.Snapshot.Heater(HeaterIds.Chamber) is null)
+		{
+			Assert.That(DateTime.UtcNow, Is.LessThan(deadline), "the chamber sensor never arrived");
+			await Task.Delay(20);
+		}
+
+		var outcome = await harness.Actions.ExecuteAsync("preheat", new Dictionary<string, object?> { [PreheatAction.ProfileParameter] = PreheatAction.CoolDown });
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(outcome.Succeeded, Is.True);
+			Assert.That(_server.Calls, Is.SupersetOf((string[])[
+				"printer.gcode.script SET_HEATER_TEMPERATURE HEATER=extruder TARGET=0",
+				"printer.gcode.script SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0",
+			]));
+			Assert.That(_server.Calls, Has.None.Contains("HEATER=chamber"));
+		}
 	}
 }

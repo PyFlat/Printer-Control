@@ -34,8 +34,8 @@ public sealed class PrinterVariablesTests
 			Assert.That(progress.Id, Is.EqualTo("p0f8fad5bd9cb469fa16570867728950e-progress"));
 			Assert.That(definitions.Select(d => d.Name), Does.Contain("printer_prusa_mk3s_time_left"));
 			Assert.That(definitions.Select(d => d.Id), Does.Contain("p0f8fad5bd9cb469fa16570867728950e-time-left"));
-			Assert.That(definitions, Has.All.Matches<VariableDefinition>(d => d.Materialization == VariableMaterialization.Eager));
-			Assert.That(definitions, Has.All.Matches<VariableDefinition>(d => d.Configuration!.Key == Printer("x").Key));
+			Assert.That(definitions, Has.All.Matches<VariableDefinition>(d => d is { Materialization: VariableMaterialization.Eager }));
+			Assert.That(definitions, Has.All.Matches<VariableDefinition>(d => d?.Configuration?.Key == Printer("x").Key));
 		}
 	}
 
@@ -85,7 +85,7 @@ public sealed class PrinterVariablesTests
 				("p0f8fad5bd9cb469fa16570867728950e-output-gpio27", "printer_prusa_output_light"),
 				("p0f8fad5bd9cb469fa16570867728950e-output-gpio17", "printer_prusa_output_light_2"),
 			}));
-			Assert.That(gpio, Has.All.Matches<VariableDefinition>(d => d.Type == VariableType.Boolean));
+			Assert.That(gpio, Has.All.Matches<VariableDefinition>(d => d is { Type: VariableType.Boolean }));
 			Assert.That(PrinterVariables.TryResolveOutput(gpio[0].Id!, out var key, out var output), Is.True);
 			Assert.That((key, output), Is.EqualTo((Printer("x").Key, "gpio27")));
 			Assert.That(PrinterVariables.TryResolve(gpio[0].Id!, out _, out _), Is.False);

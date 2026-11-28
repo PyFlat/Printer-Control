@@ -382,7 +382,7 @@ public sealed class UnconfiguredPluginTests
 	{
 		await using var harness = EndToEndTests.CreateHarness();
 
-		Assert.DoesNotThrowAsync(harness.InitializeIntegrationsAsync);
+		await Assert.DoesNotThrowAsync(harness.InitializeIntegrationsAsync);
 	}
 
 	[Test]

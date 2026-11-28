@@ -73,7 +73,7 @@ jobs:
     with:
       version: ${{ needs.prepare.outputs.tag }}
       source: src/PrinterControl
-      cli-version: 3.0.0
+      cli-version: 3.0.5
       changelog: ${{ needs.prepare.outputs.changelog }}
       build-per-platform: true
       upload-artifact: true

@@ -106,19 +106,28 @@ internal sealed class MoonrakerRpc : IAsyncDisposable
 			request["params"] = JsonSerializer.SerializeToNode(parameters);
 		}
 
-		await _sending.WaitAsync(cancellationToken);
 		try
 		{
-			await _socket.SendAsync(Encoding.UTF8.GetBytes(request.ToJsonString()), WebSocketMessageType.Text, true, cancellationToken);
+			await _sending.WaitAsync(cancellationToken);
+			try
+			{
+				// Cancelling a send aborts the whole socket, so only the wait for the turn is cancellable.
+				await _socket.SendAsync(Encoding.UTF8.GetBytes(request.ToJsonString()), WebSocketMessageType.Text, true, CancellationToken.None);
+			}
+			finally
+			{
+				_sending.Release();
+			}
 		}
 		catch (WebSocketException exception)
 		{
 			_pending.TryRemove(id, out _);
 			throw new PrinterException(PrinterFailure.Unreachable, $"Moonraker's websocket closed while sending {method}.", exception);
 		}
-		finally
+		catch
 		{
-			_sending.Release();
+			_pending.TryRemove(id, out _);
+			throw;
 		}
 
 		return (id, answer.Task);

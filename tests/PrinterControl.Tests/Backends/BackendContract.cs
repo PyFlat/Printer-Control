@@ -107,7 +107,7 @@ public abstract class BackendContract
 	[Test]
 	public async Task Nothing_answering_is_unreachable()
 	{
-		var failure = Assert.ThrowsAsync<PrinterException>(() => Backend.DetectAsync(new Uri("http://127.0.0.1:1/"), CancellationToken.None));
+		var failure = await Assert.ThrowsAsync<PrinterException>(() => Backend.DetectAsync(new Uri("http://127.0.0.1:1/"), CancellationToken.None));
 
 		Assert.That(failure?.Failure, Is.EqualTo(PrinterFailure.Unreachable));
 	}
@@ -131,7 +131,7 @@ public abstract class BackendContract
 			Assert.That(Printer.Snapshot.Heater(HeaterIds.Bed), Is.EqualTo(new Temperature(60, 60)));
 			Assert.That(
 				Printer.Snapshot.Temperatures.Keys,
-				Has.All.Matches<string>(k => k is HeaterIds.Bed or HeaterIds.Chamber || k.StartsWith(HeaterIds.Extruder, StringComparison.Ordinal)),
+				Has.All.Matches<string>(k => k is HeaterIds.Bed or HeaterIds.Chamber || k?.StartsWith(HeaterIds.Extruder, StringComparison.Ordinal) == true),
 				"heaters are named by HeaterIds, not by the server's own names");
 		}
 	}

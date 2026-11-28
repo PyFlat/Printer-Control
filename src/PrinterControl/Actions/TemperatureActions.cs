@@ -92,7 +92,7 @@ internal sealed class PreheatAction(PrinterRegistry registry) : PrinterAction(re
 			return Invalid(Strings.Actions.Preheat.Profile());
 		}
 
-		var hasChamber = printer.Snapshot.Heater(HeaterIds.Chamber) is not null;
+		var hasChamber = printer.Snapshot.Heater(HeaterIds.Chamber)?.Target is not null;
 		if (name == CoolDown)
 		{
 			List<(string, double)> off = [(HeaterIds.Extruder, 0), (HeaterIds.Bed, 0)];

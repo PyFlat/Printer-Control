@@ -82,16 +82,16 @@ public sealed class WebcamStreamTests
 	}
 
 	[Test]
-	public void A_consumer_without_mjpeg_is_refused() =>
+	public Task A_consumer_without_mjpeg_is_refused() =>
 		AssertRefused(Request(_printerKey, "hls"), VideoStreamErrorCode.TransportNotAccepted);
 
 	[Test]
-	public void An_unknown_printer_is_refused() =>
+	public Task An_unknown_printer_is_refused() =>
 		AssertRefused(Request("nope"), VideoStreamErrorCode.UnknownStream);
 
-	private void AssertRefused(VideoStreamOpenRequest request, VideoStreamErrorCode expected)
+	private async Task AssertRefused(VideoStreamOpenRequest request, VideoStreamErrorCode expected)
 	{
-		var refused = Assert.ThrowsAsync<VideoStreamException>(() => Provider.OpenAsync(request, CancellationToken.None));
+		var refused = await Assert.ThrowsAsync<VideoStreamException>(() => Provider.OpenAsync(request, CancellationToken.None));
 		Assert.That(refused!.ErrorCode, Is.EqualTo(expected));
 	}
 

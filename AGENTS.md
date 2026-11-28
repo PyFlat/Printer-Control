@@ -3,7 +3,7 @@
 **Printer Control** is a Macro Deck 3 out-of-process plugin (Windows, macOS and Linux) that connects Macro
 Deck to 3D printers through the software that runs them: live printer state as variables and events,
 printer control as actions, a print status widget, and the printer webcam as a video stream (SDK
-3.0.0-beta.15). Each kind of printer software is a backend: OctoPrint and Moonraker.
+3.0.5). Each kind of printer software is a backend: OctoPrint and Moonraker.
 [README.md](README.md) is the user-facing guide; this file is the rule set for changing the code. Keep it
 current when a rule stops matching reality.
 
@@ -127,7 +127,7 @@ Klipper printers by a closed tester group.
 **Secrets.** The API key lives only in the host's secret store (`ConfigFlowValue.Secret`). It never goes
 into a log line, a variable, an event, a widget or a video stream description.
 
-**Video streams.** `IVideoStreamIntegration` (SDK 3.0.0-beta.15) lives in `VideoStreams/`. It is still
+**Video streams.** `IVideoStreamIntegration` (SDK 3.0.5) lives in `VideoStreams/`. It is still
 behind `EnableVideoStreams` (on by default) and `#if VIDEO_STREAMS` in `WidgetTypes` and
 `PrinterControlIntegration.Widgets`; remove both in a follow-up.
 
@@ -209,11 +209,14 @@ make preview STORE=1                       # store images of every [UiPreview] i
 
 `make preview` renders each `[UiPreview]` scenario (`Ui/WidgetSamples.cs`) at 1x1, 2x1 and 2x2 deck
 cells; `STORE=1` pads them onto the 16:9 canvas the store crops card artwork to (`tools/StoreCanvas.cs`).
-Text comes from the plugin's catalog only with a `macrodeck-plugin` newer than 3.0.0-beta.15; older ones
-draw it as `[[plugin:...]]` placeholders.
 
 The tests run the plugin against fake servers, so they need no printer. To see a real one, `make run`
 with Macro Deck running and a printer server on the network.
+
+Without a Klipper printer, mainsail-crew's `virtual-klipper-printer` runs Klipper, Moonraker (port 7125)
+and an MJPEG dummy webcam in Docker on a simulated MCU. Its simulavr can fall far behind the firmware's
+8 MHz, which ends in "Timer too close"; `avrsim.py -r 0.2` keeps it steady. Its heaters never heat, so
+a preheat ends in a `verify_heater` shutdown after a while (`FIRMWARE_RESTART`). It has no power devices.
 
 ## Store gate
 
@@ -228,7 +231,7 @@ file the plugin stores.
 - `ai.generatedAssets` is `true` because `Assets/icon.svg` was drawn with AI (guideline 9). Set it back to
   `false` only together with replacing the icon by one that was not.
 - The SDK is at least the policy's `minimumSdkVersion` and the CLI at least its `minimumCliVersion`. Bump
-  `MacroDeckSdkVersion` in `Directory.Packages.props`, `manifest.json` `compatibility.macroDeck` and the
+  the `MacroDeck.*` versions in `Directory.Packages.props`, `manifest.json` `compatibility.macroDeck` and the
   `cli-version` pin in `.github/workflows/release.yml` together; never drop that pin, it would float to
   the newest prerelease.
 

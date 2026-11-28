@@ -72,7 +72,7 @@ Every action starts with the printer to use; with only one printer set up, leave
 | Set feed or flow rate | 50 to 200 %. |
 | Send G-code | Any commands, one per line. |
 | Connect printer | Connects the server to the printer or disconnects it. |
-| Run system command | Restart the server, reboot or shut down the Raspberry Pi, or your own custom commands. |
+| Run system command | Restart the server, reboot or shut down the Raspberry Pi, or your own custom commands. Runs on the first press, without asking first. |
 | Switch output | Turns a light or relay on, off, or toggles it. On OctoPrint this needs the [GPIO Control](https://plugins.octoprint.org/plugins/gpiocontrol/) plugin. |
 
 Moves, extrusion, the fan, rates and G-code are queued by the server, which does not report when the

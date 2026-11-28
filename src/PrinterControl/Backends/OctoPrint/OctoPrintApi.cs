@@ -234,8 +234,7 @@ internal sealed class OctoPrintApi(HttpClient http, Uri baseUri, string? apiKey)
 				{
 					commands.Add(new SystemCommand(
 						$"{command.Str("source") ?? source}/{action}",
-						command.Str("name") ?? action,
-						!string.IsNullOrEmpty(command.Str("confirm"))));
+						command.Str("name") ?? action));
 				}
 			}
 		}

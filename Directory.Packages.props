@@ -1,26 +1,20 @@
 <Project>
-
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
         <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-        <!-- Pinned: NuGet orders prerelease labels alphabetically, so 3.0.0-* would pick old previews over betas. -->
-        <MacroDeckSdkVersion Condition="'$(MacroDeckSdkVersion)' == ''">3.0.0</MacroDeckSdkVersion>
     </PropertyGroup>
-
     <ItemGroup>
-        <PackageVersion Include="MacroDeck.Localization" Version="$(MacroDeckSdkVersion)" />
-        <PackageVersion Include="MacroDeck.Plugin.Analyzers" Version="$(MacroDeckSdkVersion)" />
-        <PackageVersion Include="MacroDeck.Plugin.Hosting" Version="$(MacroDeckSdkVersion)" />
-        <PackageVersion Include="MacroDeck.Plugin.Serilog" Version="$(MacroDeckSdkVersion)" />
-        <PackageVersion Include="MacroDeck.Plugin.Testing" Version="$(MacroDeckSdkVersion)" />
-        <PackageVersion Include="MacroDeck.Sdk" Version="$(MacroDeckSdkVersion)" />
+        <PackageVersion Include="MacroDeck.Localization" Version="3.0.5" />
+        <PackageVersion Include="MacroDeck.Plugin.Analyzers" Version="3.0.5" />
+        <PackageVersion Include="MacroDeck.Plugin.Hosting" Version="3.0.5" />
+        <PackageVersion Include="MacroDeck.Plugin.Serilog" Version="3.0.5" />
+        <PackageVersion Include="MacroDeck.Plugin.Testing" Version="3.0.5" />
+        <PackageVersion Include="MacroDeck.Sdk" Version="3.0.5" />
     </ItemGroup>
-
     <ItemGroup>
-        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
-        <PackageVersion Include="NUnit" Version="4.3.2" />
-        <PackageVersion Include="NUnit.Analyzers" Version="4.7.0" />
-        <PackageVersion Include="NUnit3TestAdapter" Version="5.0.0" />
+        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+        <PackageVersion Include="NUnit" Version="5.0.0" />
+        <PackageVersion Include="NUnit.Analyzers" Version="4.15.0" />
+        <PackageVersion Include="NUnit3TestAdapter" Version="6.3.1" />
     </ItemGroup>
-
 </Project>

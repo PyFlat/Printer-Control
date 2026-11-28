@@ -43,7 +43,7 @@ internal sealed record PrintFile(string Id, string Display, long? Size, DateTime
 
 // Id is opaque to everything but the backend that listed the command; actions store it. Name is the
 // server's own text or, for commands the server does not name, the backend's.
-internal sealed record SystemCommand(string Id, LocalizedText Name, bool NeedsConfirmation);
+internal sealed record SystemCommand(string Id, LocalizedText Name);
 
 internal enum JobCommand
 {

@@ -8,7 +8,7 @@ RUN      := $(UTF8) macrodeck-plugin run --project $(PROJECT) --state-directory 
 
 # The SDK version, for keeping the macrodeck-plugin CLI in step. Read inside recipes rather than with
 # $(shell): GnuWin32's make 3.81 sometimes runs $(shell) with an empty command line.
-SDK      := grep 'MacroDeckSdkVersion Condition' Directory.Packages.props | cut -d'>' -f2 | cut -d'<' -f1
+SDK      := grep -o 'MacroDeck.Sdk" Version="[^"]*' Directory.Packages.props | cut -d'"' -f3
 TESTS    := dotnet test PrinterControl.slnx --configuration Release
 
 RID      := $(if $(filter Windows_NT,$(OS)),win-x64,$(if $(filter Linux,$(shell uname -s)),linux-x64,osx-arm64))
@@ -23,7 +23,8 @@ PACK     := rm -f artifacts/*.macroDeckPlugin && \
 CELLS    := --cells 1x1 --cells 2x1 --cells 2x2
 PREVIEWS := artifacts/previews
 
-# An unreleased SDK: a Macro Deck checkout packed into local-feed/, built with -p:MacroDeckSdkVersion=$(LOCAL_SDK).
+# An unreleased SDK: a Macro Deck checkout packed into local-feed/; then `dotnet package update` the
+# MacroDeck.* packages to $(LOCAL_SDK) and never commit that.
 MACRODECK ?= ../Macro-Deck
 LOCAL_SDK ?= 3.0.0-local.1
 SDK_PROJECTS := protocol/src/MacroDeck.Plugin.Protocol ui-model/src/MacroDeck.Ui.Model ui-model/src/MacroDeck.Ui \

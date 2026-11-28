@@ -12,6 +12,7 @@ internal sealed class MoonrakerConnection(PrinterConfig config, ILogger logger)
 	: PrinterConnection(config, logger), IJobControl, IFileControl, ITemperatureControl, IMotionControl, ISystemCommands, IOutputControl
 {
 	private const string ClientName = "Macro Deck Printer Control";
+	private static readonly string PluginVersion = typeof(MoonrakerConnection).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 	private static readonly TimeSpan StartupPoll = TimeSpan.FromSeconds(2);
 	private static readonly TimeSpan PowerPollInterval = TimeSpan.FromSeconds(2);
 	private static readonly TimeSpan GcodeRefusalWindow = TimeSpan.FromSeconds(1);
@@ -19,6 +20,7 @@ internal sealed class MoonrakerConnection(PrinterConfig config, ILogger logger)
 	private static readonly string[] SystemCommandIds = ["klipper/firmware-restart", "klipper/restart", "moonraker/restart", "host/reboot", "host/shutdown"];
 
 	private readonly Lock _gate = new();
+	private readonly Lock _publishGate = new();
 	private readonly MoonrakerStatus _status = new();
 	private readonly Channel<bool> _webcamsChanged = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
 	private MoonrakerRpc? _rpc;
@@ -39,7 +41,7 @@ internal sealed class MoonrakerConnection(PrinterConfig config, ILogger logger)
 		{
 			await rpc.CallAsync(
 				"server.connection.identify",
-				new { client_name = ClientName, version = "1.0", type = "other", url = "https://github.com/PyFlat/Printer-Control" },
+				new { client_name = ClientName, version = PluginVersion, type = "other", url = "https://github.com/PyFlat/Printer-Control" },
 				cancellationToken);
 			await RefreshSettingsAsync(rpc, cancellationToken);
 			ReportConnected();
@@ -191,16 +193,20 @@ internal sealed class MoonrakerConnection(PrinterConfig config, ILogger logger)
 
 	private void Klippy(PrinterEventKind kind, string type, string? state)
 	{
-		if (state is not null)
+		lock (_publishGate)
 		{
-			Publish(() =>
+			if (state is not null)
 			{
-				_klippy = state;
-				_printState = null;
-			});
+				Publish(() =>
+				{
+					_klippy = state;
+					_printState = null;
+				});
+			}
+
+			PublishEvent(new PrinterEvent(type, default) { Kind = kind });
 		}
 
-		PublishEvent(new PrinterEvent(type, default) { Kind = kind });
 		Volatile.Read(ref _klippyChanged).TrySetResult();
 	}
 
@@ -211,31 +217,35 @@ internal sealed class MoonrakerConnection(PrinterConfig config, ILogger logger)
 		return signal.Task;
 	}
 
-	// Applies a change under the lock, then publishes the snapshot and the print events it implies
-	// outside it. A first subscription sets the print state without claiming a transition.
+	// Applies a change under the state lock, then publishes the snapshot and the print events it implies
+	// outside it. The session and the receive loop both publish, so _publishGate keeps them in order.
+	// A first subscription sets the print state without claiming a transition.
 	private void Publish(Action change)
 	{
-		PrinterSnapshot snapshot;
-		PrinterEvent? printEvent = null;
-		lock (_gate)
+		lock (_publishGate)
 		{
-			var before = _printState;
-			change();
-			snapshot = _status.ToSnapshot(_klippy, _klippyMessage);
-			if (_klippy == "ready" && _status.PrintState is { } now && now != before)
+			PrinterSnapshot snapshot;
+			PrinterEvent? printEvent = null;
+			lock (_gate)
 			{
-				_printState = now;
-				if (before is not null)
+				var before = _printState;
+				change();
+				snapshot = _status.ToSnapshot(_klippy, _klippyMessage);
+				if (_klippy == "ready" && _status.PrintState is { } now && now != before)
 				{
-					printEvent = PrintEvent(before, now, snapshot);
+					_printState = now;
+					if (before is not null)
+					{
+						printEvent = PrintEvent(before, now, snapshot);
+					}
 				}
 			}
-		}
 
-		PublishSnapshot(snapshot);
-		if (printEvent is not null)
-		{
-			PublishEvent(printEvent);
+			PublishSnapshot(snapshot);
+			if (printEvent is not null)
+			{
+				PublishEvent(printEvent);
+			}
 		}
 	}
 
@@ -380,11 +390,11 @@ internal sealed class MoonrakerConnection(PrinterConfig config, ILogger logger)
 	public Task<IReadOnlyList<SystemCommand>> GetSystemCommandsAsync(CancellationToken cancellationToken) =>
 		Task.FromResult<IReadOnlyList<SystemCommand>>(
 		[
-			new(SystemCommandIds[0], Strings.Moonraker.Commands.FirmwareRestart(), true),
-			new(SystemCommandIds[1], Strings.Moonraker.Commands.RestartKlipper(), true),
-			new(SystemCommandIds[2], Strings.Moonraker.Commands.RestartMoonraker(), true),
-			new(SystemCommandIds[3], Strings.Moonraker.Commands.Reboot(), true),
-			new(SystemCommandIds[4], Strings.Moonraker.Commands.Shutdown(), true),
+			new(SystemCommandIds[0], Strings.Moonraker.Commands.FirmwareRestart()),
+			new(SystemCommandIds[1], Strings.Moonraker.Commands.RestartKlipper()),
+			new(SystemCommandIds[2], Strings.Moonraker.Commands.RestartMoonraker()),
+			new(SystemCommandIds[3], Strings.Moonraker.Commands.Reboot()),
+			new(SystemCommandIds[4], Strings.Moonraker.Commands.Shutdown()),
 		]);
 
 	public Task RunSystemCommandAsync(string commandId, CancellationToken cancellationToken) => commandId switch
